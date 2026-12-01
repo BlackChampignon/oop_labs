@@ -1,1 +1,5 @@
 [19:45:58] [INFO] Main: Hello
+[20:07:01] [No station for car "7"] Dispatcher: ERROR
+{"time": "20:07:01", "level": "No station for car \"7\"", "logger": "Dispatcher", "message": "ERROR"}
+[20:08:21] [ERROR] Dispatcher: No station for car "7"
+{"time": "20:08:21", "level": "ERROR", "logger": "Dispatcher", "message": "No station for car \"7\""}

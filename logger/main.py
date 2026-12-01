@@ -5,8 +5,10 @@ from logger import *
 
 def main():
     both = MultiSink([ConsoleSink(), FileSink("app.log")])
-    logger = Logger("Main", both)
-    logger.info("Hello")
+    message = 'No station for car "7"'
+
+    Logger("Dispatcher", PatternFormatter(), both).error(message)
+    Logger("Dispatcher", JsonFormatter(), both).error(message)
 
 
 if __name__ == "__main__":

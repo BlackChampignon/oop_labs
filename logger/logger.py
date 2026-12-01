@@ -1,7 +1,8 @@
 from datetime import datetime
-import random
+# import random
 import re
 from typing import Protocol
+import json
 
 
 class Sink(Protocol):
@@ -32,6 +33,42 @@ class MultiSink:
             sink.write(line)
 
 
+class Formatter(Protocol):
+    def format(self, time, level, name, message):
+        ...
+
+
+class PatternFormatter:
+    def __init__(self, pattern = "[%t] [%l] %n: %m"):
+        self._pattern = pattern
+
+    def format(self, time: str, level: str, name: str, message: str):
+        values = {
+            "%t": time,
+            "%l": level,
+            "%n": name,
+            "%m": message,
+        }
+        return re.sub(
+            r"%[tlnm]",
+            lambda match: values[match.group()],
+            self._pattern,
+        )
+
+
+class JsonFormatter:
+    def format(self, time: str, level: str, name: str, message: str) -> str:
+        return json.dumps(
+            {
+                "time": time,
+                "level": level,
+                "logger": name,
+                "message": message,
+            },
+            ensure_ascii=False,
+        )
+
+
 class Logger:
     # Log levels (static)
     priorities = {
@@ -42,19 +79,20 @@ class Logger:
     }
     level = "INFO"
 
-    format = "[%t] [%l] %n: %m"
+    # format = "[%t] [%l] %n: %m"
 
     # this one is static too ig
-    RANDOM_MESSAGES = [
-        ("Entering method", "Step completed", "Checking internal state"),
-        ("Operation completed", "Everything looks good", "Here is your result"),
-        ("Something unexpected happened", "Value looks unusual", "Check the input"),
-        ("Operation failed", "Invalid input", "Something went wrong"),
-    ]
+    # RANDOM_MESSAGES = [
+    #     ("Entering method", "Step completed", "Checking internal state"),
+    #     ("Operation completed", "Everything looks good", "Here is your result"),
+    #     ("Something unexpected happened", "Value looks unusual", "Check the input"),
+    #     ("Operation failed", "Invalid input", "Something went wrong"),
+    # ]
 
-    def __init__(self, name, sink: Sink):
+    def __init__(self, name, formatter: Formatter, sink: Sink):
         self._name = name
         self._sink: Sink = sink
+        self._formatter = formatter
 
     @staticmethod
     def set_level(new_level):
@@ -73,22 +111,20 @@ class Logger:
         if Logger.priorities[msg_level] < Logger.priorities[Logger.level]:
             return
 
-        values = {
-            "%t": datetime.now().strftime("%H:%M:%S"),
-            "%m": message,
-            "%n": self._name,
-            "%l": msg_level,
-        }
+        values = [datetime.now().strftime("%H:%M:%S"), msg_level, self._name, message]
 
-        if "%r" in Logger.format:
-            index = Logger.priorities[msg_level]
-            values["%r"] = random.choice(Logger.RANDOM_MESSAGES[index])
+        # if "%r" in Logger.format:
+        #     index = Logger.priorities[msg_level]
+        #     values["%r"] = random.choice(Logger.RANDOMS_MESSAGES[index])
 
-        output = re.sub(
-            r"%[tmnlr]",
-            lambda match: values[match.group()],
-            Logger.format,
-        )
+        output = self._formatter.format(*values)
+
+        # output = re.sub(
+        #     r"%[tmnlr]",
+        #     lambda match: values[match.group()],
+        #     Logger.format,
+        # )
+
         self._sink.write(output)
 
     def trace(self, message):
