@@ -1,6 +1,36 @@
 from datetime import datetime
 import random
 import re
+from typing import Protocol
+
+
+class Sink(Protocol):
+    def write(self, line: str) -> None:
+        ...
+
+
+class ConsoleSink:
+    def write(self, line: str) -> None:
+        print(line)
+
+
+class FileSink:
+    def __init__(self, filename: str):
+        self._filename = filename
+
+    def write(self, line: str) -> None:
+        with open(self._filename, "a", encoding="utf-8") as file:
+            file.write(line + "\n")
+
+
+class MultiSink:
+    def __init__(self, sinks: list[Sink]):
+        self._sinks = list(sinks)
+
+    def write(self, line: str) -> None:
+        for sink in self._sinks:
+            sink.write(line)
+
 
 class Logger:
     # Log levels (static)
@@ -22,8 +52,9 @@ class Logger:
         ("Operation failed", "Invalid input", "Something went wrong"),
     ]
 
-    def __init__(self, name):
+    def __init__(self, name, sink: Sink):
         self._name = name
+        self._sink: Sink = sink
 
     @staticmethod
     def set_level(new_level):
@@ -58,7 +89,7 @@ class Logger:
             lambda match: values[match.group()],
             Logger.format,
         )
-        print(output)
+        self._sink.write(output)
 
     def trace(self, message):
         self.log("TRACE", message)
