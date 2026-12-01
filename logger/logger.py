@@ -23,7 +23,7 @@ class Logger:
     ]
 
     def __init__(self, name):
-        self.name = name
+        self._name = name
 
     @staticmethod
     def set_level(new_level):
@@ -45,7 +45,7 @@ class Logger:
         values = {
             "%t": datetime.now().strftime("%H:%M:%S"),
             "%m": message,
-            "%n": self.name,
+            "%n": self._name,
             "%l": msg_level,
         }
 

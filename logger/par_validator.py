@@ -5,7 +5,10 @@ class ParenthesesValidator:
     def __init__(self):
         self.logger = Logger("Parentheses")
 
-    def is_valid(self, text: str) -> bool:
+
+    @staticmethod
+    def is_valid(text: str) -> bool:
+        logger = Logger("Parentheses")
         status = 0
         reason = ""
 
@@ -19,23 +22,23 @@ class ParenthesesValidator:
 
             if status < 0:
                 reason = f"')' at position {pos} has no matching '('"
-                self.logger.warn(reason)
+                logger.warn(reason)
                 break
 
             if bracket == "(":
-                self.logger.trace(f"Found '(' at position {pos}")
+                logger.trace(f"Found '(' at position {pos}")
             else:
-                self.logger.info(f"Matching pair found: ')' at position {pos}")
+                logger.info(f"Matching pair found: ')' at position {pos}")
 
         if not reason and status > 0:
             reason = f"{status} opening parentheses remain unmatched"
 
         valid = (status == 0)
-        self.logger.info(
+        logger.info(
             f"Validation result for {text}: {'valid' if valid else 'invalid'}"
         )
 
         if not valid:
-            self.logger.error(f"Invalid input {text}: {reason}")
+            logger.error(f"Invalid input {text}: {reason}")
 
         return valid

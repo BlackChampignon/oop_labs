@@ -63,7 +63,7 @@ def interactive():
         Logger.set_format(template)
 
     #
-    result = ParenthesesValidator().is_valid(case)
+    result = ParenthesesValidator.is_valid(case)
     print(f"Result: {str(result)}")
 
 
@@ -100,10 +100,10 @@ def main():
     Logger.set_format(args.format)
 
     if args.demo:
-        validator = ParenthesesValidator()
+        # validator = ParenthesesValidator()
 
         for text, expected in TEST_CASES:
-            result = validator.is_valid(text)
+            result = ParenthesesValidator.is_valid(text)
             print(
                 f"Input: {text}; "
                 f"expected: {str(expected)}; "
@@ -111,7 +111,7 @@ def main():
             )
 
     elif args.input is not None:
-        print(f"Result: {str(ParenthesesValidator().is_valid(args.input))}")
+        print(f"Result: {str(ParenthesesValidator.is_valid(args.input))}")
 
     else:
         interactive()
