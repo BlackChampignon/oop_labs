@@ -1,5 +1,4 @@
 import json
-from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 from typing import Protocol
@@ -15,13 +14,13 @@ class PassengerType(Enum):
     ROBOTS = "ROBOTS"
 
 
-@dataclass
 class Car:
-    id: int
-    type: CarType
-    passengers: PassengerType
-    isDining: bool
-    consumption: int
+    def __init__(self, id, type, passengers, isDining, consumption):
+        self.id = id
+        self.type = type
+        self.passengers = passengers
+        self.isDining = isDining
+        self.consumption = consumption
 
 
 class InvalidCarException(Exception):
@@ -29,11 +28,11 @@ class InvalidCarException(Exception):
 
 
 class ErrorLogger(Protocol):
-    def error(self, message: str) -> None:
+    def error(self, message):
         ...
 
 
-def parse_car(data: dict) -> Car:
+def parse_car(data):
     if not isinstance(data, dict):
         raise InvalidCarException("car ?: expected an object")
 
@@ -93,15 +92,12 @@ def parse_car(data: dict) -> Car:
 
 
 class CarReader(Protocol):
-    total: int
-    rejected: int
-
-    def read_all(self, filename: str | Path) -> list[Car]:
+    def read_all(self, filename):
         ...
 
 
 class BaseCarReader:
-    def __init__(self, logger: ErrorLogger):
+    def __init__(self, logger):
         self._logger = logger
         self.total = 0
         self.rejected = 0
@@ -110,13 +106,13 @@ class BaseCarReader:
         self.total = 0
         self.rejected = 0
 
-    def _reject(self, error: InvalidCarException):
+    def _reject(self, error):
         self.rejected += 1
         self._logger.error(str(error))
 
 
 class JsonCarReader(BaseCarReader):
-    def read_all(self, filename: str | Path) -> list[Car]:
+    def read_all(self, filename):
         self._reset()
 
         with open(filename, "r", encoding="utf-8") as file:
@@ -131,7 +127,9 @@ class JsonCarReader(BaseCarReader):
             self.total += 1
 
             try:
-                cars.append(parse_car(record))
+                car = parse_car(record)
+                self._logger.trace(f"Read car {car.id}")
+                cars.append(car)
             except InvalidCarException as error:
                 self._reject(error)
 
@@ -139,7 +137,7 @@ class JsonCarReader(BaseCarReader):
 
 
 class LinesCarReader(BaseCarReader):
-    def read_all(self, filename: str | Path) -> list[Car]:
+    def read_all(self, filename):
         self._reset()
         cars = []
 
@@ -153,13 +151,15 @@ class LinesCarReader(BaseCarReader):
                 self.total += 1
 
                 try:
-                    cars.append(self._parse_line(line))
+                    car = self._parse_line(line)
+                    self._logger.trace(f"Read car {car.id}")
+                    cars.append(car)
                 except InvalidCarException as error:
                     self._reject(error)
 
         return cars
 
-    def _parse_line(self, line: str) -> Car:
+    def _parse_line(self, line):
         parts = line.split()
         car_id = parts[0]
 
@@ -201,9 +201,9 @@ class LinesCarReader(BaseCarReader):
 
 
 def create_reader(
-    filename: str | Path,
-    logger: ErrorLogger,
-) -> CarReader:
+    filename,
+    logger,
+):
     extension = Path(filename).suffix.lower()
 
     if extension == ".json":

@@ -42,14 +42,17 @@ class Config:
 
         return cls(values)
 
-    def get(self, key) -> str | None:
+    def get(self, key):
         return self._values.get(key)
+
+    def items(self):
+        return self._values.items()
 
     def getOr(self, key, defaultValue):
         value = self.get(key)
         return defaultValue if value is None else value
 
-    def __getitem__(self, key) -> str | None:
+    def __getitem__(self, key):
         return self.get(key)
 
 
@@ -73,7 +76,7 @@ class FileSink:
 
 
 class MultiSink:
-    def __init__(self, sinks: list[Sink]):
+    def __init__(self, sinks):
         self._sinks = list(sinks)
 
     def write(self, line):
@@ -90,7 +93,7 @@ class PatternFormatter:
     def __init__(self, pattern = "[%t] [%l] %n: %m"):
         self._pattern = pattern
 
-    def format(self, time: str, level: str, name: str, message: str):
+    def format(self, time, level, name, message):
         values = {
             "%t": time,
             "%l": level,
@@ -105,7 +108,7 @@ class PatternFormatter:
 
 
 class JsonFormatter:
-    def format(self, time: str, level: str, name: str, message: str):
+    def format(self, time, level, name, message):
         return json.dumps(
             {
                 "time": time,
@@ -137,9 +140,9 @@ class Logger:
     #     ("Operation failed", "Invalid input", "Something went wrong"),
     # ]
 
-    def __init__(self, name, formatter: Formatter, sink: Sink, level = "INFO"):
+    def __init__(self, name, formatter, sink, level = "INFO"):
         self._name = name
-        self._sink: Sink = sink
+        self._sink = sink
         self._formatter = formatter
         self.set_level(level)
 
@@ -201,13 +204,13 @@ class LoggerFactory:
                 "log.pattern", "[%t] [%l] %n: %m"
             )
             formatter = PatternFormatter(pattern)
-        elif format_name == "structured":
+        elif format_name in ("json", "structured"):
             formatter = JsonFormatter()
         else:
             raise ConfigException(f"Unknown log format: {format_name}")
 
         sink_names = self._config.getOr("log.sinks", "console")
-        sinks: list[Sink] = []
+        sinks = []
 
         for sink_name in sink_names.split(","):
             sink_name = sink_name.strip()
@@ -226,4 +229,13 @@ class LoggerFactory:
 
         sink = sinks[0] if len(sinks) == 1 else MultiSink(sinks)
 
-        return Logger(name, formatter, sink, level)
+        logger = Logger(name, formatter, sink, level)
+        defaults = {"log.level": "INFO", "log.format": "pattern", "log.sinks": "console"}
+        if format_name == "pattern":
+            defaults["log.pattern"] = "[%t] [%l] %n: %m"
+        if "file" in [item.strip() for item in sink_names.split(",")]:
+            defaults["log.file"] = "app.log"
+        for key, value in defaults.items():
+            if self._config.get(key) is None:
+                logger.warn(f"Missing {key}, using {value}")
+        return logger
